@@ -1,0 +1,45 @@
+# Checks a small Isabelle/HOL theory: the sum of the first n natural
+# numbers, proved by induction. It uses the Isabelle of the formal
+# textbook's image, so run it from the textbook's repository:
+#
+#   cd ~/polymathematics/textbook && run-remote isabelle/simple-proof
+ami: ./srcs/aws/isabelle
+instanceFilters:
+# Small instances without a GPU: 2 vCPUs and 8 GB.
+- regions:
+  - us-*
+  maxHourlyCost: 0.5
+  instanceTypes:
+  - m7i.large
+  - m6i.large
+# The worker needs a venv to run the command in; the proof does not use it.
+venv:
+  python: '3'
+command:
+- bash
+- -c
+- |
+  set -euo pipefail
+  mkdir -p simple-proof
+  cat > simple-proof/ROOT <<'ROOT'
+  session Simple_Proof = HOL +
+    theories
+      Simple
+  ROOT
+  cat > simple-proof/Simple.thy <<'THY'
+  theory Simple
+    imports Main
+  begin
+
+  theorem sum_first_n: "2 * (\<Sum>i\<le>n. i) = n * (n + 1)" for n :: nat
+  proof (induction n)
+    case 0
+    show ?case by simp
+  next
+    case (Suc n)
+    then show ?case by simp
+  qed
+
+  end
+  THY
+  /opt/sel4-proofs/isabelle/bin/isabelle build -v -D simple-proof

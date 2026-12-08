@@ -1,0 +1,71 @@
+# The OpenShift counterpart of the run-remote-rhel10-cuda AMI (see
+# create-from-rhel10-ami.sh): CUDA toolkit (minus cuda-visual-tools, whose
+# nsight GUIs need X libraries UBI doesn't ship), the DLAMI scratch directory and
+# the idle-ssh shutdown hook, plus the packages remote_setup.py would
+# otherwise install at job time. The NVIDIA driver comes from the cluster's
+# GPU Operator, not from here. The image tag is a hash of this directory
+# (run_remote/openshift/image.py), so editing anything here rebuilds it.
+FROM registry.access.redhat.com/ubi10/ubi:latest
+
+# The parts of cuda-toolkit are only published versioned (cuda-compiler-13-0,
+# ...). Matches the cluster's driver (580, CUDA 13.0): PTX that NVRTC
+# compiles with a newer toolkit than the driver (flashinfer, Triton) won't load.
+ARG CUDA=13-0
+
+RUN dnf install -y https://dl.fedoraproject.org/pub/epel/epel-release-latest-10.noarch.rpm \
+    && printf '%s\n' \
+        '[cuda-rhel10-x86_64]' \
+        'name=cuda-rhel10-x86_64' \
+        'baseurl=https://developer.download.nvidia.com/compute/cuda/repos/rhel10/x86_64' \
+        'enabled=1' \
+        'gpgcheck=1' \
+        'gpgkey=https://developer.download.nvidia.com/compute/cuda/repos/rhel10/x86_64/CDF6BA43.pub' \
+        > /etc/yum.repos.d/cuda-rhel10.repo \
+    && dnf install -y \
+        cuda-compiler-${CUDA} \
+        cuda-libraries-${CUDA} \
+        cuda-libraries-devel-${CUDA} \
+        cuda-command-line-tools-${CUDA} \
+        cuda-nvml-devel-${CUDA} \
+        openssh-server \
+        rsync \
+        sudo \
+        procps-ng \
+        python3-pip \
+        python3-devel \
+        git \
+        mesa-libGL \
+        sqlite-devel \
+        zstd \
+    && dnf clean all
+
+RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh \
+    && version=$(curl -s https://api.github.com/repos/oras-project/oras/releases/latest | grep -Po '"tag_name": "v\K[^"]*') \
+    && curl -LsSf "https://github.com/oras-project/oras/releases/download/v${version}/oras_${version}_linux_amd64.tar.gz" \
+        | tar -zx -C /usr/local/bin oras
+
+RUN printf '%s\n' \
+        'export PATH=/usr/local/cuda/bin${PATH:+:${PATH}}' \
+        'export LD_LIBRARY_PATH=/usr/local/cuda/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}' \
+        > /etc/profile.d/cuda.sh
+
+# Same user as the AMI, so recipes and scripts that assume ec2-user's home
+# work unchanged. The '*' password unlocks the account for key-only login.
+RUN useradd -m ec2-user \
+    && usermod -p '*' ec2-user \
+    && echo 'ec2-user ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/ec2-user \
+    && mkdir -m 1777 -p /opt/dlami/nvme
+
+# sshd only ever runs in inetd mode (`sshd -i`, launched per connection by
+# the ssh alias's `oc exec` ProxyCommand), with the authorized key mounted
+# from a Secret.
+RUN ssh-keygen -A \
+    && printf '%s\n' \
+        'UsePAM no' \
+        'PasswordAuthentication no' \
+        'AuthorizedKeysFile /etc/ssh/authorized_keys/%u' \
+        > /etc/ssh/sshd_config.d/10-run-remote.conf
+
+COPY idle-shutdown.sh /usr/local/bin/idle-shutdown.sh
+RUN chmod +x /usr/local/bin/idle-shutdown.sh
+CMD ["/usr/local/bin/idle-shutdown.sh"]

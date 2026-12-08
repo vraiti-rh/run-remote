@@ -1,0 +1,35 @@
+{
+  "ocp.h100x1": {
+    "cost_per_hour_usd": 0,
+    "cpu": "28",
+    "ephemeral_storage": "90Gi",
+    "gpu_count": 1,
+    "gpu_model": "H100",
+    "gpu_product": "NVIDIA-H100-80GB-HBM3",
+    "gpu_vram_gib": 80.0,
+    "memory": "224Gi",
+    "regions": ["openshift"]
+  },
+  "ocp.h100x2": {
+    "cost_per_hour_usd": 0,
+    "cpu": "56",
+    "ephemeral_storage": "180Gi",
+    "gpu_count": 2,
+    "gpu_model": "H100",
+    "gpu_product": "NVIDIA-H100-80GB-HBM3",
+    "gpu_vram_gib": 160.0,
+    "memory": "448Gi",
+    "regions": ["openshift"]
+  },
+  "ocp.h100x4": {
+    "cost_per_hour_usd": 0,
+    "cpu": "112",
+    "ephemeral_storage": "360Gi",
+    "gpu_count": 4,
+    "gpu_model": "H100",
+    "gpu_product": "NVIDIA-H100-80GB-HBM3",
+    "gpu_vram_gib": 320.0,
+    "memory": "896Gi",
+    "regions": ["openshift"]
+  }
+}

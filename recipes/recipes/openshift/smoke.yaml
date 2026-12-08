@@ -1,0 +1,9 @@
+instanceFilters:
+- instanceTypes:
+  - ocp.h100x1
+venv:
+  python: "3.12"
+command:
+- bash
+- -c
+- nvidia-smi && nvcc --version && df -h / /dev/shm /opt/dlami/nvme && whoami && sudo -n true && echo sudo-ok

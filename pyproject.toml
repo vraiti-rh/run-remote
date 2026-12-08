@@ -1,0 +1,23 @@
+[project]
+name = "run-remote"
+version = "1"
+requires-python = ">=3.10"
+# commands (the sibling commands repository) is also required; install it alongside, e.g.
+# uv pip install -e ../../commands -e .
+dependencies = [
+    "argcomplete",
+    "boto3",
+    "pydantic>=2",
+    "pyyaml",
+]
+
+[project.scripts]
+run-remote = "run_remote.main:main"
+recipes = "run_remote.recipes:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["run_remote", "run_remote.aws", "run_remote.openshift"]

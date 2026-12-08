@@ -1,0 +1,33 @@
+# Times a full check of one session of the seL4 proofs, at several thread
+# counts, on one instance. The default session is the invariant proofs,
+# AInvs, for AARCH64.
+#
+# Run it from the formal textbook's repository: its srcs/aws/isabelle is
+# the AMI definition of the image, which holds Isabelle, the pinned seL4
+# sources and sel4_proofs.py. The instance lives only while this command
+# stays connected, so start it from a machine that stays awake.
+#
+#   run-remote isabelle/sel4-timing
+#   run-remote --args '{threads: "16"}' isabelle/sel4-timing
+#   run-remote --args '{instance_types: [m7a.8xlarge], max_hourly_cost: 2.5, threads: "32,16"}' isabelle/sel4-timing
+parameters:
+  # Thread counts, in the order they are run. The first is the one a run
+  # that is cut short still measures.
+  threads: {type: string, pattern: "^[0-9]+(,[0-9]+)*$", default: "16,8,4"}
+  session: {type: string, default: AInvs}
+  arch: {type: string, enum: [AARCH64, RISCV64, X64, ARM, ARM_HYP], default: AARCH64}
+  # m7a: each vCPU is a core. m7a.4xlarge has 16 cores and 64 GB.
+  instance_types: {type: array, items: {type: string}, minItems: 1, default: [m7a.4xlarge]}
+  max_hourly_cost: {type: number, default: 1.2}
+ami: ./srcs/aws/isabelle
+instanceFilters:
+- regions: [us-east-1, us-west-2]
+  instanceTypes: !param instance_types
+  maxHourlyCost: !param max_hourly_cost
+# The worker needs a venv to run the command in; the image has its own.
+venv:
+  python: '3'
+command:
+- bash
+- -c
+- PATH=/opt/sel4-tools/venv/bin:$PATH python3 /opt/sel4-proofs/sel4_proofs.py --dir /opt/sel4-proofs --arch ~{arch} time --threads ~{threads} --session ~{session}

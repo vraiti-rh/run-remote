@@ -1,0 +1,9 @@
+# The stock image the build starts from: the newest RHEL 10 image that Red Hat publishes.
+from:
+  owner: "309956199498"
+  name: "RHEL-10*x86_64*"
+  user: ec2-user
+# CUDA and model files are large.
+rootVolumeSize: 200
+# The NVIDIA driver is built for the kernel the instance boots into after an update.
+maxReboots: 1

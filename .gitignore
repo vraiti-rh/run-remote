@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+.venv/
+recipes/secrets/
+
+# sbr revisions are never committed
+/spec/revisions.md
+
+# Personal recipes stay local; the examples are tracked
+/recipes/recipes/*
+!/recipes/recipes/isabelle/
+!/recipes/recipes/openshift/
